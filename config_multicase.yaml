@@ -58,7 +58,7 @@ OPTIM:
     updates: 16667 # Exact number of Adam optimizer updates in phase 1
 
   phase2:                      # PDE + Data (Adam)
-    optimizer: "soap"
+    optimizer: "adam"
     lr: 1.0e-4 #1.0e-5
     weight_decay: 0.0
     scheduler:
@@ -67,7 +67,7 @@ OPTIM:
       gamma: 0.98
     clip_grad_norm: 1.0
     epochs: 2 #469 # Used when updates is null
-    updates: 50000 #33333 # Exact number of Adam optimizer updates in phase 2
+    updates: null #33333 # Exact number of Adam optimizer updates in phase 2
 
   lbfgs:                       # PDE + Data (L-BFGS)
     lr: 0.1
@@ -111,7 +111,7 @@ DATA:
 
     # Thinning in time/space
     slice_t: 1
-    nx_test_slice: 724 #200
+    nx_test_slice: 362 #200 # Total available spatial points: 72400
     nt_test_slice: 1
 
     # Initial condition grid
@@ -119,8 +119,8 @@ DATA:
     ic_time_steps: 1
 
     collocation_data: "all"
-    num_domain: 100 # Batch size for collocation points
-    num_boundary: 100 # Batch size for boundary points
+    num_domain: 1500 # Batch size for collocation points
+    num_boundary: 800 # Batch size for boundary points
     num_init: 100 # Batch size for initial condition points
 
   loader:
