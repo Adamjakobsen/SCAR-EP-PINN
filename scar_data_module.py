@@ -341,7 +341,8 @@ class ScarPINNDataModule:
         vmark = data.vertex_markers
 
         g_il_values = data.g_il
-        sampled_indices = training_experiment_indices(len(g_il_values))
+        # sampled_indices = training_experiment_indices(len(g_il_values))
+        sampled_indices = [0] # Use only the first experiment for training
 
         g_train = g_il_values[sampled_indices]
         # g_collocation = g_il_values
