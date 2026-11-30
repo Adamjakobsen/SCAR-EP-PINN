@@ -106,8 +106,8 @@ class PINN2D(nn.Module):
         # freeze layer
         for param in self.layer_norm.parameters():
             param.requires_grad = False
-        layers = [self.layer_norm]
-
+        # layers = [self.layer_norm]
+        layers = []
         layers += [nn.Linear(self.n_in, self.n_neurons,
                              dtype=torch.float32)]
         for l in range(self.n_layers):
