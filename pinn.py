@@ -189,7 +189,37 @@ class PINN2D(nn.Module):
         w_pred = preds[:, 1:2]
         diff_v = v_pred - (v_true - self.vm_rest) / self.vm_norm
         diff_w = w_pred - w_true
-        return torch.mean(diff_v**2), torch.mean(diff_w**2)
+
+        # ------ Split into healthy and scar regions based on markers for separate loss computation ------
+        # Boolean masks
+        healthy_mask = (markers[:, 0] < 0.5)
+        scar_mask = (markers[:, 0] > 0.5)
+
+        healthy_diff_v = diff_v[healthy_mask]
+        healthy_diff_w = diff_w[healthy_mask]
+        scar_diff_v = diff_v[scar_mask]
+        scar_diff_w = diff_w[scar_mask]
+
+        # Mean squared losses (avoid NaNs if a batch lacks one region)
+        zero = diff_v.sum() * 0.0
+
+        loss_v_healthy = (
+            healthy_diff_v.square().mean() if healthy_mask.any() else zero
+        )
+        loss_w_healthy = (
+            healthy_diff_w.square().mean() if healthy_mask.any() else zero
+        )
+
+        loss_v_scar = (
+            scar_diff_v.square().mean() if scar_mask.any() else zero
+        )
+        loss_w_scar = (
+            scar_diff_w.square().mean() if scar_mask.any() else zero
+        )
+
+        return loss_v_healthy, loss_w_healthy, loss_v_scar, loss_w_scar
+
+        # return torch.mean(diff_v**2), torch.mean(diff_w**2)
 
     def eval_mae(self, x_data, v_true, w_true):
         """MAE for (V, W)."""
@@ -341,7 +371,45 @@ class PINN2D(nn.Module):
 
         dW_dt = torch.autograd.grad(w, t_space, torch.ones_like(w), create_graph=True, retain_graph=True)[0]
         ODE = dW_dt - (self.eps + (self.mu1*w)/(self.mu2 + v)) * (-w - self.k*v*(v - self.b - 1.0))
-        return torch.mean(PDE**2), torch.mean(ODE**2)
+
+
+        # ------ Split into healthy and scar regions based on markers for separate loss computation ------
+        # Boolean masks
+        healthy_mask = (markers[:, 0] < 0.5)
+        scar_mask = (markers[:, 0] > 0.5)
+
+        # Separate residuals
+        PDE_healthy = PDE[healthy_mask]
+        ODE_healthy = ODE[healthy_mask]
+
+        PDE_scar = PDE[scar_mask]
+        ODE_scar = ODE[scar_mask]
+
+        # Mean squared losses (avoid NaNs if a batch lacks one region)
+        zero = PDE.sum() * 0.0
+
+        loss_PDE_healthy = (
+            PDE_healthy.square().mean() if healthy_mask.any() else zero
+        )
+        loss_ODE_healthy = (
+            ODE_healthy.square().mean() if healthy_mask.any() else zero
+        )
+
+        loss_PDE_scar = (
+            PDE_scar.square().mean() if scar_mask.any() else zero
+        )
+        loss_ODE_scar = (
+            ODE_scar.square().mean() if scar_mask.any() else zero
+        )
+
+        return (
+            loss_PDE_healthy,
+            loss_ODE_healthy,
+            loss_PDE_scar,
+            loss_ODE_scar
+        )
+
+        # return torch.mean(PDE**2), torch.mean(ODE**2)
 
     def bc_loss(self, x_boundary, normals,fibernet):
         """
