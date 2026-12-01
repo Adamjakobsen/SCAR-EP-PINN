@@ -28,11 +28,8 @@ class PINN2D(nn.Module):
 
         mcfg = config["MODEL"]
 
-    
- 
-        self.n_in = 4
    
-        self.n_in = 4
+        self.n_in = 5 #4
         self.n_out = int(mcfg.get("out_features", 2))
         self.n_layers  = int(mcfg.get("n_layers", 9))
         self.n_neurons = int(mcfg.get("n_neurons", 256))
@@ -182,6 +179,8 @@ class PINN2D(nn.Module):
         for idx, marker in enumerate(markers):
             if marker.item() == 0:
                 g_il[idx] = self.h_gil # Use healthy conductivity for healthy regions
+            else:
+                marker[idx] = 1.0 # Ensure scar marker is 1.0 for consistency
 
         preds = self.forward(torch.cat([x_space, y_space, t_space, g_il], dim=1))
         # preds = self.forward(x_data)
@@ -327,6 +326,8 @@ class PINN2D(nn.Module):
         for idx, marker in enumerate(markers):
             if marker.item() == 0:
                 g_il[idx] = self.h_gil # Use healthy conductivity for healthy regions
+            else:
+                marker[idx] = 1.0 # Ensure scar marker is 1.0 for consistency
 
         y_pred = self.forward(
                 torch.cat([x_space, y_space, t_space, g_il], dim=1)
@@ -425,6 +426,8 @@ class PINN2D(nn.Module):
         for idx, marker in enumerate(markers):
             if marker.item() == 0:
                 g_il[idx] = self.h_gil # Use healthy conductivity for healthy regions
+            else:
+                marker[idx] = 1.0 # Ensure scar marker is 1.0 for consistency
 
         fibers = fibernet(torch.cat([xb, yb], dim=1))  # (N, 2)
         ex, ey = fibers[:, 0:1], fibers[:, 1:2]
@@ -457,6 +460,8 @@ class PINN2D(nn.Module):
         for idx, marker in enumerate(markers):
             if marker.item() == 0:
                 g_il[idx] = self.h_gil # Use healthy conductivity for healthy regions
+            else:
+                marker[idx] = 1.0 # Ensure scar marker is 1.0 for consistency
 
         out = self.forward(torch.cat([x_space, y_space, t_space, g_il], dim=1))
         v_pred = out[:, 0:1]
