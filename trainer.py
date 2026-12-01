@@ -423,8 +423,8 @@ class PINNTrainer:
                 if self.clip_grad_norm > 0:
                     torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.clip_grad_norm)
                 self.optimizer_phase2.step()
-                if self.optimizer_phase2.__class__.__name__ == "ADAM": # Only update learning rate for Adam optimizer, not SOAP
-                    self.scheduler_phase2.step()
+                # if self.optimizer_phase2.__class__.__name__ == "ADAM": # Only update learning rate for Adam optimizer, not SOAP
+                self.scheduler_phase2.step()
                 lr = self.scheduler_phase2.get_last_lr()[0]
 
                 with torch.no_grad():
