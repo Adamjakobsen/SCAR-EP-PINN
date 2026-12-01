@@ -405,19 +405,19 @@ class PINNTrainer:
 
 
                 self.optimizer_phase2.zero_grad()
-                pde_loss, ode_loss = self.model.pde2d_conductivities(X_collocation,self.fibernet)
+                pde_h_loss, ode_h_loss, pde_s_loss, ode_s_loss = self.model.pde2d_conductivities(X_collocation,self.fibernet)
 
                 bc_loss = self.model.bc_loss(Xb, normals,self.fibernet)
                 ic_v, ic_w = self.model.ic_loss(self.X_ic_train, self.V_ic_train, self.W_ic_train)
-                mse_v, mse_w = self.model.data_loss(X_data, V_data, W_data)
-                epoch_loss_v += mse_v.item()
+                mse_v_h, mse_w_h, mse_v_s, mse_w_s = self.model.data_loss(X_data, V_data, W_data)
+                epoch_loss_v += (mse_v_h.item() + mse_v_s.item())
 
                 
-                total = (self.model.w_pde * pde_loss +
-                         self.model.w_ode * ode_loss +
+                total = (self.model.w_pde * (pde_h_loss + pde_s_loss) +
+                         self.model.w_ode * (ode_h_loss + ode_s_loss) +
                          self.model.w_bc * bc_loss +
                          self.model.w_ic * (ic_v + ic_w) +
-                         self.model.w_data * (mse_v + mse_w))
+                         self.model.w_data * (mse_v_h + mse_w_h + mse_v_s + mse_w_s))
 
                 total.backward()
                 if self.clip_grad_norm > 0:
@@ -430,19 +430,25 @@ class PINNTrainer:
                 with torch.no_grad():
                     rel_v, rel_w = self.model.eval_rel_l1(self.X_test, self.V_test, self.W_test)
                     mae_v, mae_w = self.model.eval_mae(self.X_test, self.V_test, self.W_test)
-                    mse_v_test, mse_w_test = self.model.data_loss(self.X_test, self.V_test, self.W_test)
-                self.losses_test.append([self.iteration, mse_v_test.item(), mse_w_test.item(),
+                    mse_v_test_h, mse_w_test_h, mse_v_test_s, mse_w_test_s = self.model.data_loss(self.X_test, self.V_test, self.W_test)
+                self.losses_test.append([self.iteration, mse_v_test_h.item(), mse_w_test_h.item(), mse_v_test_s.item(), mse_w_test_s.item(),
                                              rel_v.item(), rel_w.item(), mae_v.item(), mae_w.item()])
-                self.losses_phys.append([self.iteration, pde_loss.item(), ode_loss.item(), bc_loss.item(),
+                self.losses_phys.append([self.iteration, pde_h_loss.item(), ode_h_loss.item(), pde_s_loss.item(), ode_s_loss.item(), bc_loss.item(),
                                         ic_v.item(), ic_w.item()])
                 pbar.set_postfix({
                     "LR": f"{lr:.2e}",
-                    "PDE": f"{pde_loss.item():.2e}",
-                    "ODE": f"{ode_loss.item():.2e}",
+                    "PDE_Healthy": f"{pde_h_loss.item():.2e}",
+                    "ODE_Healthy": f"{ode_h_loss.item():.2e}",
+                    "PDE_Scar": f"{pde_s_loss.item():.2e}",
+                    "ODE_Scar": f"{ode_s_loss.item():.2e}",
                     "BC": f"{bc_loss.item():.2e}",
-                    "MSE_v": f"{mse_v.item():.2e}",
-                    "MSE_v_t": f"{mse_v_test.item():.4e}",
-                    "MSE_w": f"{mse_w.item():.2e}",
+                    "MSE_v_Healthy": f"{mse_v_h.item():.2e}",
+                    "MSE_w_Healthy": f"{mse_w_h.item():.2e}",
+                    "MSE_v_Scar": f"{mse_v_s.item():.2e}",
+                    "MSE_w_Scar": f"{mse_w_s.item():.2e}",
+                    "MSE_v_test_Healthy": f"{mse_v_test_h.item():.4e}",
+                    "MSE_v_test_Scar": f"{mse_w_test_s.item():.4e}",
+                    # "MSE_w": f"{mse_w.item():.2e}",
                     "Rel L1 V": f"{rel_v.item():.2e}",
                     "Rel L1 W": f"{rel_w.item():.2e}",
                     "MAE V": f"{mae_v.item():.2e}",
@@ -450,7 +456,7 @@ class PINNTrainer:
                 })
 
 
-                self.losses.append([self.iteration, mse_v.item(), mse_w.item(),
+                self.losses.append([self.iteration, mse_v_h.item(), mse_w_h.item(), mse_v_s.item(), mse_w_s.item(),
                                     rel_v.item(), rel_w.item(), mae_v.item(), mae_w.item()])
 
                 self.iteration += 1
